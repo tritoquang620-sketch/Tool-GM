@@ -1,0 +1,115 @@
+:root {
+  color-scheme: light;
+  --bg: #f2f5fb;
+  --card: #ffffff;
+  --primary: #16345f;
+  --accent: #2c9b63;
+  --text: #1c2430;
+  --muted: #5c6775;
+  --border: #d8dfeb;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+.app-shell {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+}
+.hero, .card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: 0 8px 24px rgba(17, 32, 67, 0.06);
+}
+.hero {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.logo-box {
+  width: 68px;
+  height: 68px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--primary), #29518e);
+  color: white;
+  font-weight: 800;
+  font-size: 24px;
+}
+.hero h1, .card h2 { margin: 0 0 6px; }
+.hero p, .card p { margin: 0; color: var(--muted); line-height: 1.45; }
+.card { padding: 18px; margin-bottom: 16px; }
+.label { display: block; margin-bottom: 8px; font-weight: 700; }
+input[type="file"] {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fbfcfe;
+}
+.actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+button {
+  border: 0;
+  border-radius: 12px;
+  padding: 12px 18px;
+  background: var(--primary);
+  color: white;
+  font-weight: 700;
+}
+button.secondary {
+  background: #eaf0fb;
+  color: var(--primary);
+}
+.note { margin-top: 10px !important; }
+.status {
+  margin-top: 12px;
+  min-height: 24px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.results.empty { color: var(--muted); }
+.asn-block {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+  margin-top: 12px;
+}
+.asn-head {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.table-wrap { overflow-x: auto; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 760px;
+}
+th, td {
+  border: 1px solid var(--border);
+  padding: 8px;
+  text-align: center;
+}
+th {
+  background: var(--primary);
+  color: white;
+}
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  body {
+    overscroll-behavior: none;
+  }
+}

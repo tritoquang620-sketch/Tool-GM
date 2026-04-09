@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#16345f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ASN GM Export" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <title>ASN TOOL GM EXPORT</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hero">
+      <div class="logo-box">GM</div>
+      <div>
+        <h1>ASN TOOL GM EXPORT</h1>
+        <p>Xuất Excel đúng Item 9 số, Rev 01-09, Quantity đúng cột, Line No gọn.</p>
+      </div>
+    </header>
+
+    <section class="card install-card">
+      <h2>Thêm icon ra màn hình</h2>
+      <p>
+        Android: bấm menu trình duyệt rồi chọn <strong>Add to Home screen</strong>.<br />
+        iPhone: bấm nút <strong>Share</strong> trong Safari rồi chọn <strong>Add to Home Screen</strong>.
+      </p>
+      <p class="note">
+        Khi mở từ icon ngoài màn hình, app chạy ở chế độ <strong>standalone/full screen</strong> để ẩn thanh công cụ trình duyệt.
+      </p>
+      <button id="installBtn" class="secondary" hidden>Cài đặt ứng dụng</button>
+    </section>
+
+    <section class="card">
+      <form id="uploadForm">
+        <label for="files" class="label">Chọn PDF Delivery Note</label>
+        <input id="files" name="files" type="file" accept="application/pdf" multiple required />
+        <div class="actions">
+          <button type="submit">Xuất Excel</button>
+          <button type="button" id="previewBtn" class="secondary">Xem nhận dạng nhanh</button>
+        </div>
+      </form>
+      <div id="status" class="status"></div>
+    </section>
+
+    <section class="card">
+      <h2>Kết quả nhận dạng nhanh</h2>
+      <div id="results" class="results empty">Chưa có dữ liệu.</div>
+    </section>
+  </div>
+
+  <script>
+    let deferredPrompt = null;
+    const installBtn = document.getElementById('installBtn');
+    const form = document.getElementById('uploadForm');
+    const filesInput = document.getElementById('files');
+    const statusBox = document.getElementById('status');
+    const resultsBox = document.getElementById('results');
+    const previewBtn = document.getElementById('previewBtn');
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/service-worker.js').catch(() => {});
+      });
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.hidden = false;
+    });
+
+    installBtn?.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.hidden = true;
+    });
+
+    function renderResults(payload) {
+      const rows = payload.results || [];
+      if (!rows.length) {
+        resultsBox.className = 'results empty';
+        resultsBox.textContent = 'Không có dữ liệu.';
+        return;
+      }
+      resultsBox.className = 'results';
+      resultsBox.innerHTML = rows.map(asn => `
+        <div class="asn-block">
+          <div class="asn-head">
+            <strong>${asn.asn_no}</strong>
+            <span>ETA: ${asn.eta || ''}</span>
+            <span>Nhóm: ${asn.group}</span>
+            <span>Tổng Qty: ${asn.total_quantity}</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>STT</th><th>Item</th><th>Rev</th><th>Qty</th><th>Packing</th><th>Thùng Chẵn</th><th>PCS lẻ</th><th>Line No</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${asn.items.map(item => `
+                  <tr>
+                    <td>${item.seq}</td>
+                    <td>${item.item}</td>
+                    <td>${item.rev}</td>
+                    <td>${item.quantity}</td>
+                    <td>${item.packing}</td>
+                    <td>${item.thung_chan}</td>
+                    <td>${item.pcs_le}</td>
+                    <td>${item.line_no}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function buildFormData() {
+      const files = filesInput.files;
+      if (!files.length) throw new Error('Vui lòng chọn file PDF.');
+      const formData = new FormData();
+      for (const file of files) formData.append('files', file);
+      return formData;
+    }
+
+    previewBtn.addEventListener('click', async () => {
+      try {
+        statusBox.textContent = 'Đang nhận dạng...';
+        const formData = await buildFormData();
+        const res = await fetch('/api/parse', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Lỗi nhận dạng');
+        renderResults(data);
+        statusBox.textContent = `Đã nhận dạng ${data.count} file.`;
+      } catch (err) {
+        statusBox.textContent = err.message || 'Có lỗi xảy ra.';
+      }
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        statusBox.textContent = 'Đang xuất Excel...';
+        const formData = await buildFormData();
+        const res = await fetch('/export', { method: 'POST', body: formData });
+        if (!res.ok) {
+          const data = await res.json();
+          throw new Error(data.detail || 'Xuất Excel thất bại');
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'ASN_TOOL_GM_EXPORT.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        statusBox.textContent = 'Xuất Excel thành công.';
+      } catch (err) {
+        statusBox.textContent = err.message || 'Có lỗi xảy ra.';
+      }
+    });
+  </script>
+</body>
+</html>
